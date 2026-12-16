@@ -1,0 +1,30 @@
+<!doctype html><html lang="bg"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Simonsky Solutions · Клиентски достъп</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040b13;color:#eef6ff;font:16px/1.48 -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{max-width:470px;margin:17vh auto;padding:26px}small{color:#8ed8eb;letter-spacing:2px;font-weight:600}h1{font-size:clamp(28px,4vw,47px);line-height:1.12;letter-spacing:-.03em}input,button,select{font:inherit;border:1px solid #26425c;border-radius:9px;color:inherit;padding:10px 14px;background:#102237;min-height:44px;cursor:pointer}form>*{display:block;width:100%;margin:12px 0}button:hover,button.active,form button{background:#9ee3da;color:#04171d}#app{height:100vh;height:100dvh;display:flex;flex-direction:column}nav{display:flex;gap:6px;padding:7px;overflow:auto;align-items:center;white-space:nowrap}nav button{font-size:14px}iframe{border:0;width:100%;flex:1;min-height:0}article{overflow:auto;padding:2vw 5vw 6vw;flex:1;font-size:clamp(16px,1.55vw,24px)}article p{max-width:85ch}table{border-collapse:collapse;font-size:.88em}td{padding:12px;border:1px solid #355166}tr:first-child{background:#194065}article select{max-width:100%;font-size:16px}article svg{width:100%;height:auto;min-width:930px}[hidden]{display:none!important}@media(max-width:650px){nav{flex-wrap:wrap;gap:3px}nav button{font-size:13px;padding:6px 9px}td{padding:6px}article{padding:14px}}
+</style>
+<main><small>SIMONSKY SOLUTIONS</small><h1>Клиентски достъп</h1><form><label for="key">Въведете кода, получен отделно от поканата.</label><input id="key" type="password" autocomplete="off" required><button>Отвори демонстрацията</button></form><p role="status"></p></main>
+<div id="app" hidden><nav></nav><iframe title="Атлас"></iframe><iframe title="Демо"></iframe><iframe hidden title="Доставка"></iframe><article hidden></article></div>
+<script>
+const $=q=>document.querySelector(q),[atlas,demo,delay]=document.querySelectorAll('iframe'),article=$('article'),nav=$('nav'),files=["00.dat", "01.dat", "02.dat", "03.dat", "04.dat", "05.dat", "06.dat", "07.dat", "08.dat", "09.dat", "10.dat", "11.dat", "12.dat", "13.dat", "14.dat"];
+let data,idx=0,slide=0,mode=0
+const routes=['home','group','buy','team','scenario','team','records','finance','ai','orders','inbox','routes','simulator','crm','buy','live','service','logistics','team','finance','machines','ai','optimization','service']
+const related=[0,22,17,18,6,20,21,23,10,1,16,11,3,4,17,13,13,19,20,6,12,10,15,16]
+const titles=['Атлас','Демо','Презентация','Пет фирми','Цех на живо','Хотел','Доставка','Изход']
+function button(label,fn,root=nav){let b=document.createElement('button');b.textContent=label;b.onclick=fn;root.append(b);return b}
+function show(n){mode=n;atlas.hidden=n!==0;demo.hidden=n!==1;if(n===6)delay.hidden=false;else delay.hidden=true;article.hidden=n<2||n===6;Array.from(nav.children).forEach((b,j)=>b.classList.toggle('active',n===j));if(n===2)read(slide);if(n===3)article.innerHTML=data[3]}
+function openDemo(route){show(1);demo.contentWindow.go(demo.contentWindow.demoRoutes.indexOf(route))}
+function read(n){slide=(n+24)%24;article.replaceChildren();let menu=document.createElement('select');data[2].forEach(([v],j)=>menu.add(new Option((j+1)+' / '+v[0],j)));menu.value=slide;menu.onchange=()=>read(+menu.value);article.append(menu);button('←',()=>read(slide-1),article);button('→',()=>read(slide+1),article);button('Свързана схема',()=>{show(0);atlas.contentWindow.go(related.indexOf(slide)<0?[0,12,12,12,13,10,17,5,8,1,8,11,20,15,9,22,10,2,3,17,5,6,1,7][slide]:related.indexOf(slide))},article)
+let [v,t]=data[2][slide];function line(s,i){let e=document.createElement(i?'p':'h1');e.textContent=s;article.append(e)}
+v.slice(0,t.length?2:v.length).forEach(line);for(let rows of t){let table=document.createElement('table');for(let row of rows){let tr=table.insertRow();row.forEach(s=>tr.insertCell().textContent=s)}article.append(table)}if(t.length)v.slice(2).forEach(s=>line(s,1));article.scrollTop=0}
+window.addEventListener('message',e=>{if(e.source===atlas.contentWindow&&Number.isInteger(e.data?.atlas))idx=e.data.atlas})
+function launch(){
+titles.forEach((s,j)=>button(s,()=>{if(j===7)return location.reload();if(j===6||j===1&&mode===0&&idx===4)return show(6);if(j===4||j===5)return openDemo(j===4?'live':'hotel');if(j===1&&mode===0)return openDemo(routes[idx]);if(j===2&&mode===0)slide=related[idx];show(j)}))
+function frame(f,s){return new Promise(ok=>{f.onload=ok;f.src=URL.createObjectURL(new Blob([s],{type:'text/html;charset=utf-8'}))})}
+return Promise.all([frame(atlas,data[1]),frame(demo,data[0]),frame(delay,data[4])]).then(()=>{$('main').hidden=true;$('#app').hidden=false;show(0)})}
+async function unlock(code){
+let parts=await Promise.all(files.map(async name=>{let r=await fetch(name,{cache:'no-store'});if(!r.ok)throw Error('load');return r.text()}))
+let buf=Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0)),key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)),'AES-GCM',false,['decrypt'])
+let plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))
+return JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+$('form').onsubmit=async e=>{e.preventDefault();let b=$('form button'),msg=$('[role=status]');b.disabled=true;msg.textContent='Зареждане…';try{data=await unlock($('#key').value.trim());$('#key').value='';await launch()}catch(err){msg.textContent=err.name==='OperationError'?'Проверете кода за достъп.':'Проверете връзката и отворете адреса в актуален Safari или Chrome.';b.disabled=false}}
+</script></html>
