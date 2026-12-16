@@ -132,7 +132,7 @@ article .groupLead{padding:12px 4vw;font-size:17px}
 .orgTools button:first-child{color:white;background:#066653}
 #app article .groupLead{padding:10px 3.1vw;margin:0;font-size:16px;max-width:none}
 </style>
-<main><small>SIMONSKY SOLUTIONS</small><h1>От офертата до монтажа</h1><p>Интерактивна демонстрация на производствено планиране с ИИ. Проверете срок, проследете работата в цеха и сравнете разходите при забавяне.</p><form><label for="key">Въведете кода, получен отделно от поканата.</label><input id="key" type="password" autocapitalize="none" spellcheck="false" autocorrect="off" autocomplete="off" required><button>Влез в демонстрацията →</button></form><p role="status"></p></main>
+<main><small>SIMONSKY SOLUTIONS</small><h1>От офертата до монтажа</h1><p>Интерактивна демонстрация на производствено планиране с ИИ. Проверете срок, проследете работата в цеха и сравнете разходите при забавяне.</p><form><label for="key">Въведете кода, получен отделно от поканата.</label><input id="key" type="password" autocapitalize="none" spellcheck="false" autocorrect="off" autocomplete="off" required><button>Влез в демонстрацията →</button></form><p role="status"></p><small style="font-size:11px;letter-spacing:1px;color:#99bdb8">ДЕМО · 07</small></main>
 <div id="app" hidden><nav></nav><iframe title="Атлас"></iframe><iframe title="Демо"></iframe><iframe hidden title="Доставка"></iframe><iframe id="walk" title="Водена симулация" hidden></iframe><dialog id="help"></dialog><article hidden></article></div>
 <script>
 const $=q=>document.querySelector(q),[atlas,demo,delay]=document.querySelectorAll('iframe'),article=$('article'),nav=$('nav'),files=["00.dat", "01.dat", "02.dat", "03.dat", "04.dat", "05.dat", "06.dat", "07.dat", "08.dat", "09.dat", "10.dat", "11.dat", "12.dat", "13.dat", "14.dat", "15.dat"];
@@ -250,7 +250,7 @@ async function visit(j,target){
  show(dest)
  if(dest===0&&target!=null)atlas.contentWindow.go(target)
  if(dest===1){const route=j===4?'live':j===5?'hotel':typeof target==='string'?target:target!=null?routes[target]:'home';demo.contentWindow.openCase(route)}
- }catch(e){if(ticket===request){active=2;show(2);let err=el('p','Модулът не се зареди. Проверете връзката и опитайте отново.',$('section'));err.scrollIntoView()}}
+ }catch(e){if(ticket===request){active=2;show(2);let err=el('p','Модулът не се зареди. Проверете връзката и опитайте отново.',article.querySelector('section'));button('Опитайте отново',()=>visit(j,target),err);err.scrollIntoView()}}
  finally{msg.remove()}
 }
 window.addEventListener('message',e=>{
@@ -294,7 +294,12 @@ function launch(){
  button('Асистент',advisor,nav).className='helper';button('Изход',()=>visit(7),nav);show(2);$('main').hidden=true;$('#app').hidden=false
 }
 async function unlock(code){
-let parts=await Promise.all(files.map(async name=>{let r=await fetch(name+'?v=5',{cache:'no-store'});if(!r.ok)throw Error('load');return r.text()}))
+let parts=await Promise.all(files.map(async name=>{for(let n=0;n<2;n++){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),15000)
+ try{let r=await fetch(name+'?v=7',{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('load')
+ const part=(await r.text()).trim()
+ if(!part||!/^([A-Za-z0-9+/]+={0,2})$/.test(part))throw Error('invalid')
+ return part}catch(e){if(n)throw e}finally{clearTimeout(t)}}}))
 let buf=Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0)),key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code)),'AES-GCM',false,['decrypt'])
 let plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))
 return JSON.parse(await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
